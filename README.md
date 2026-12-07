@@ -1,6 +1,9 @@
 # seogeo-dataforseo（全局工具）
 
-DataForSEO 的 MCP 服务 + CLI，供 agent 调用（关键词量级、难度、意图、SERP、竞品词）。
+DataForSEO 的 MCP 服务 + CLI，供任意 Agent / 工作台调用。
+
+定位：**通用数据工具**（不绑定 SEO·GEO 或任何单一业务台）。调用方自行组合：
+关键词量级、难度、意图、SERP、竞品词、域名排名概览、外链摘要、LLM Mentions（AI Overview / ChatGPT）等。
 
 ## 凭据（交付时只换这个文件）
 
@@ -32,9 +35,30 @@ python server.py dfs_keyword_ideas   --json "{\"keyword\":\"nail lamp\",\"locati
 python server.py dfs_keyword_difficulty --json "{\"keywords\":[\"uv nail lamp\",\"gel nail lamp\"]}"
 python server.py dfs_search_intent   --json "{\"keywords\":[\"oem nail lamp\",\"nail lamp wholesale\"]}"
 python server.py dfs_serp_google     --json "{\"keyword\":\"uv nail lamp\",\"depth\":10}"
+python server.py dfs_serp_google_ai  --args-file args.json
+python server.py dfs_domain_rank_overview --json "{\"domain\":\"sunuv.com\"}"
+python server.py dfs_backlinks_summary --json "{\"domain\":\"sunuv.com\"}"
+python server.py dfs_llm_mentions_search --json "{\"domain\":\"sunuv.com\",\"platform\":\"google\",\"limit\":10}"
+python server.py dfs_llm_mentions_metrics --json "{\"domain\":\"sunuv.com\",\"platform\":\"google\"}"
 python server.py dfs_ranked_keywords --json "{\"domain\":\"sunuv.com\",\"limit\":100}"
 python server.py dfs_serp_competitors --json "{\"keywords\":[\"uv nail lamp\",\"gel nail lamp\"]}"
 ```
+
+## 工具一览（通用）
+
+| 工具 | 用途 |
+|---|---|
+| `dfs_account` | 余额 / 登录 |
+| `dfs_serp_google` | Google 自然 SERP |
+| `dfs_serp_google_ai` | SERP + AI Overview |
+| `dfs_keyword_ideas` / `dfs_keyword_difficulty` / `dfs_search_intent` / `dfs_bulk_search_volume` | 词库与意图 |
+| `dfs_ranked_keywords` / `dfs_serp_competitors` | 域名词库 / SERP 竞品 |
+| `dfs_domain_rank_overview` | 域名排名与流量概览 |
+| `dfs_backlinks_summary` | 外链摘要 |
+| `dfs_llm_mentions_search` / `dfs_llm_mentions_metrics` / `dfs_llm_mentions_top_domains` | AI 提及、高频引用域名与页面 |
+| `dfs_ai_keyword_volume` | AI 搜索关键词热度与月度趋势 |
+| `dfs_llm_responses_live` | ChatGPT / Claude / Gemini / Perplexity 联网实时回答与引用 |
+| `dfs_llm_scraper_live` | ChatGPT / Gemini 消费者端真实界面抓取 |
 
 ## MCP 挂载
 

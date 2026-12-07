@@ -95,9 +95,60 @@ def _first(data: dict):
     return result[0] if isinstance(result, list) and result else {}
 
 
+def _domain_from_url(url: str) -> str:
+    try:
+        from urllib.parse import urlparse
+        return _norm_domain(urlparse(url or "").hostname or "")
+    except Exception:
+        return ""
+
+
+def _domain_from_breadcrumb(breadcrumb: str) -> str:
+    """SERP 有时只给 google.com/goto 跳转链，breadcrumb 才是真实站点。"""
+    text = str(breadcrumb or "").strip()
+    if not text:
+        return ""
+    # 常见形态: "https://example.com › path" 或 "www.example.com › path"
+    head = text.split("›", 1)[0].split(">", 1)[0].strip()
+    if "://" not in head and "." in head and " " not in head:
+        head = "https://" + head
+    return _domain_from_url(head)
+
+
+def _organic_row(it: dict) -> dict:
+    url = it.get("url") or ""
+    breadcrumb = it.get("breadcrumb") or ""
+    domain = _norm_domain(it.get("domain") or "")
+    if not domain or domain == "google.com":
+        parsed = _domain_from_url(url)
+        if parsed and parsed != "google.com":
+            domain = parsed
+        else:
+            from_bc = _domain_from_breadcrumb(breadcrumb)
+            if from_bc and from_bc != "google.com":
+                domain = from_bc
+    # 展示用 URL：优先真实域名对应的 breadcrumb 首段，避免 goto 加密链
+    display_url = url
+    if domain and domain != "google.com" and "google.com/goto" in str(url):
+        head = str(breadcrumb).split("›", 1)[0].split(">", 1)[0].strip()
+        if head:
+            display_url = head if "://" in head else f"https://{head}"
+    return {
+        "rank": it.get("rank_group") or it.get("rank_absolute"),
+        "url": display_url,
+        "domain": domain,
+        "title": it.get("title"),
+        "description": (it.get("description") or "")[:200],
+        "breadcrumb": breadcrumb,
+    }
+
+
 def serp_google(keyword: str, location: str = "United States", language: str = "en",
                 device: str = "desktop", depth: int = 20) -> dict:
-    """Google 自然搜索结果 + SERP 特征，用于判难与 SERP 重叠聚类。"""
+    """Google 自然搜索结果 + SERP 特征，用于判难与 SERP 重叠聚类。
+
+    需要 AI Overview 正文时请用扩展工具 dfs_serp_google_ai（可能额外计费）。
+    """
     data = post("/v3/serp/google/organic/live/advanced", [{
         "keyword": keyword, "location_name": location, "language_code": language,
         "device": device, "depth": depth,
@@ -107,11 +158,7 @@ def serp_google(keyword: str, location: str = "United States", language: str = "
     for it in item.get("items") or []:
         t = it.get("type")
         if t == "organic":
-            organic.append({
-                "rank": it.get("rank_group"), "url": it.get("url"),
-                "domain": _norm_domain(it.get("domain") or ""),
-                "title": it.get("title"), "description": (it.get("description") or "")[:160],
-            })
+            organic.append(_organic_row(it))
         elif t:
             features[t] = features.get(t, 0) + 1
     return {

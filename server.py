@@ -24,9 +24,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import dfs  # noqa: E402
+import dfs_ai  # noqa: E402
+import dfs_ext  # noqa: E402
 
 SERVER_NAME = "seogeo-dataforseo"
-SERVER_VERSION = "1.0.0"
+SERVER_VERSION = "1.2.0"
 
 TOOLS = {
     "dfs_account": {
@@ -45,6 +47,140 @@ TOOLS = {
                 "language": {"type": "string", "default": "en"},
                 "device": {"type": "string", "enum": ["desktop", "mobile"], "default": "desktop"},
                 "depth": {"type": "integer", "default": 20},
+            },
+            "required": ["keyword"],
+        },
+    },
+    "dfs_serp_google_ai": {
+        "fn": dfs_ext.serp_google_ex,
+        "desc": "Google SERP + AI Overview（可选异步加载）。返回 organic 与 ai_overview 结构化字段；可能额外计费。",
+        "schema": {
+            "type": "object",
+            "properties": {
+                "keyword": {"type": "string"},
+                "location": {"type": "string", "default": "United States"},
+                "language": {"type": "string", "default": "en"},
+                "device": {"type": "string", "enum": ["desktop", "mobile"], "default": "desktop"},
+                "depth": {"type": "integer", "default": 20},
+                "include_ai_overview": {"type": "boolean", "default": True},
+            },
+            "required": ["keyword"],
+        },
+    },
+    "dfs_domain_rank_overview": {
+        "fn": dfs_ext.domain_rank_overview,
+        "desc": "域名自然/付费排名分布与预估流量（SEO 站点诊断通用）。",
+        "schema": {
+            "type": "object",
+            "properties": {
+                "domain": {"type": "string"},
+                "location": {"type": "string", "default": "United States"},
+                "language": {"type": "string", "default": "en"},
+            },
+            "required": ["domain"],
+        },
+    },
+    "dfs_backlinks_summary": {
+        "fn": dfs_ext.backlinks_summary,
+        "desc": "域名外链摘要：反链数、引用域、rank 等（通用 SEO 信号）。",
+        "schema": {
+            "type": "object",
+            "properties": {"domain": {"type": "string"}},
+            "required": ["domain"],
+        },
+    },
+    "dfs_llm_mentions_search": {
+        "fn": dfs_ext.llm_mentions_search,
+        "desc": "LLM Mentions 明细：域名/关键词在 Google AI Overview 或 ChatGPT 中的问答与引用源。",
+        "schema": {
+            "type": "object",
+            "properties": {
+                "domain": {"type": "string"},
+                "keyword": {"type": "string"},
+                "targets": {"type": "array", "items": {"type": "object"}},
+                "platform": {"type": "string", "enum": ["google", "chat_gpt"], "default": "google"},
+                "location_code": {"type": "integer", "default": 2840},
+                "language_name": {"type": "string", "default": "English"},
+                "limit": {"type": "integer", "default": 20},
+            },
+            "required": [],
+        },
+    },
+    "dfs_llm_mentions_metrics": {
+        "fn": dfs_ext.llm_mentions_metrics,
+        "desc": "LLM Mentions 聚合指标：提及量、AI 搜索量等（平台 google / chat_gpt）。",
+        "schema": {
+            "type": "object",
+            "properties": {
+                "domain": {"type": "string"},
+                "keyword": {"type": "string"},
+                "targets": {"type": "array", "items": {"type": "object"}},
+                "platform": {"type": "string", "enum": ["google", "chat_gpt"], "default": "google"},
+                "location_code": {"type": "integer", "default": 2840},
+                "language_name": {"type": "string", "default": "English"},
+            },
+            "required": [],
+        },
+    },
+    "dfs_llm_mentions_top_domains": {
+        "fn": dfs_ai.llm_mentions_top_domains,
+        "desc": "AI 答案高频引用域名或具体页面排行（支持 domains / pages 模式，平台 google / chat_gpt）。",
+        "schema": {
+            "type": "object",
+            "properties": {
+                "domain": {"type": "string"},
+                "keyword": {"type": "string"},
+                "targets": {"type": "array", "items": {"type": "object"}},
+                "platform": {"type": "string", "enum": ["google", "chat_gpt"], "default": "google"},
+                "mode": {"type": "string", "enum": ["domains", "pages"], "default": "domains"},
+                "location_code": {"type": "integer", "default": 2840},
+                "language_name": {"type": "string", "default": "English"},
+                "limit": {"type": "integer", "default": 30},
+            },
+            "required": [],
+        },
+    },
+    "dfs_ai_keyword_volume": {
+        "fn": dfs_ai.ai_keyword_volume,
+        "desc": "查询目标关键词在 AI 搜索工具中的预估热度与月度趋势。",
+        "schema": {
+            "type": "object",
+            "properties": {
+                "keywords": {"type": "array", "items": {"type": "string"}},
+                "location": {"type": "string", "default": "United States"},
+                "language": {"type": "string", "default": "en"},
+            },
+            "required": ["keywords"],
+        },
+    },
+    "dfs_llm_responses_live": {
+        "fn": dfs_ai.llm_responses_live,
+        "desc": "实时调用 ChatGPT / Claude / Gemini / Perplexity 联网回答，返回正文、引用源、后台检索词与费用。",
+        "schema": {
+            "type": "object",
+            "properties": {
+                "prompt": {"type": "string"},
+                "platform": {"type": "string", "enum": ["chat_gpt", "claude", "gemini", "perplexity"], "default": "chat_gpt"},
+                "model_name": {"type": "string"},
+                "web_search": {"type": "boolean", "default": True},
+                "web_search_country_iso_code": {"type": "string", "default": "US"},
+                "system_message": {"type": "string"},
+                "max_output_tokens": {"type": "integer", "default": 1024},
+            },
+            "required": ["prompt"],
+        },
+    },
+    "dfs_llm_scraper_live": {
+        "fn": dfs_ai.llm_scraper_live,
+        "desc": "抓取 ChatGPT / Gemini 消费者网页端真实回答、来源卡片与品牌实体（单价较高，适合诊断与核心词精测）。",
+        "schema": {
+            "type": "object",
+            "properties": {
+                "keyword": {"type": "string"},
+                "platform": {"type": "string", "enum": ["chat_gpt", "gemini"], "default": "chat_gpt"},
+                "location": {"type": "string", "default": "United States"},
+                "language": {"type": "string", "default": "en"},
+                "force_web_search": {"type": "boolean", "default": True},
             },
             "required": ["keyword"],
         },
@@ -132,12 +268,20 @@ TOOLS = {
 }
 
 
+def _filter_args(schema: dict, args: dict) -> dict:
+    """只保留 schema.properties 中声明的参数，避免 CLI/调用方多余字段炸掉签名。"""
+    props = (schema or {}).get("properties") or {}
+    if not props:
+        return dict(args or {})
+    return {k: v for k, v in (args or {}).items() if k in props}
+
+
 def call_tool(name: str, args: dict) -> dict:
     spec = TOOLS.get(name)
     if not spec:
         return {"error": f"unknown tool: {name}"}
     try:
-        result = spec["fn"](**args)
+        result = spec["fn"](**_filter_args(spec.get("schema") or {}, args))
         return {"ok": True, "tool": name, "result": result}
     except Exception as exc:  # noqa: BLE001
         return {"ok": False, "tool": name, "error": f"{type(exc).__name__}: {exc}"}
