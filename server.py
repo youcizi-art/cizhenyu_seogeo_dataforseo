@@ -332,7 +332,10 @@ def serve() -> None:
             result = call_tool(name, args)
             _reply({
                 "jsonrpc": "2.0", "id": msg_id,
-                "result": {"content": [{"type": "text", "text": json.dumps(result, ensure_ascii=False)}]},
+                "result": {
+                    "isError": not bool(isinstance(result, dict) and result.get("ok", True)),
+                    "content": [{"type": "text", "text": json.dumps(result, ensure_ascii=False)}],
+                },
             })
         elif method == "ping":
             _reply({"jsonrpc": "2.0", "id": msg_id, "result": {}})
